@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../src/Economie/buget.php';
+
 $bugetAlimente = 500;
 $cheltuieli = [
     ['data' => '2026-11-12', 'categorie' => 'Alimente', 'suma' => 120],
@@ -9,16 +11,15 @@ $cheltuieli = [
     ['data' => '2026-10-31', 'categorie' => 'Alimente', 'suma' => 75],
 ];
 
-$totalAlimente = 0;
-foreach ($cheltuieli as $cheltuiala) {
-    if ($cheltuiala['categorie'] === 'Alimente' && str_starts_with($cheltuiala['data'], '2026-11-')) {
-        $totalAlimente += $cheltuiala['suma'];
-    }
-}
+$dupaPrima = calculeazaBugetulRamas($bugetAlimente, $cheltuieli, '2026-11', 'Alimente');
+$cheltuieli[] = ['data' => '2026-11-20', 'categorie' => 'Alimente', 'suma' => 45];
+$dupaADoua = calculeazaBugetulRamas($bugetAlimente, $cheltuieli, '2026-11', 'Alimente');
 
-$disponibil = $bugetAlimente - $totalAlimente;
-echo "Alimente, noiembrie: $totalAlimente MDL cheltuiți, $disponibil MDL disponibili.", PHP_EOL;
+echo "După prima cumpărătură: $dupaPrima MDL.", PHP_EOL;
+echo "După a doua cumpărătură: $dupaADoua MDL.", PHP_EOL;
 
-if ($disponibil !== 380) {
+if ($dupaPrima !== 380.0 || $dupaADoua !== 335.0) {
     exit(1);
 }
+
+echo "OK", PHP_EOL;
