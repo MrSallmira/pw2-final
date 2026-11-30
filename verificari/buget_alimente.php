@@ -22,4 +22,15 @@ if ($dupaPrima !== 380.0 || $dupaADoua !== 335.0) {
     exit(1);
 }
 
+$cheltuieli[] = ['data' => '2026-12-01', 'categorie' => 'Alimente', 'suma' => 80];
+$noiembrie = calculeazaBugetulRamas($bugetAlimente, $cheltuieli, '2026-11', 'Alimente');
+$decembrie = calculeazaBugetulRamas($bugetAlimente, $cheltuieli, '2026-12', 'Alimente');
+
+echo "Sold pentru noiembrie: $noiembrie MDL.", PHP_EOL;
+echo "Sold pentru decembrie: $decembrie MDL.", PHP_EOL;
+
+if ($noiembrie !== 335.0 || $decembrie !== 420.0) {
+    exit(1);
+}
+
 echo "OK", PHP_EOL;
