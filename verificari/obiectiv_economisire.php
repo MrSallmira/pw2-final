@@ -2,16 +2,13 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../src/Economie/obiectiv.php';
+
 $tinta = 3000;
-$economisit = 800;
-$contributie = 200;
+$progres = calculeazaProgresulObiectivului($tinta, 800, 200);
+echo "Bicicletă — economisit: {$progres['economisit']} MDL, de strâns: {$progres['deStrans']} MDL.", PHP_EOL;
 
-$economisit += $contributie;
-$deStrans = max(0, $tinta - $economisit);
-
-echo "Bicicletă — economisit: $economisit MDL, de strâns: $deStrans MDL.", PHP_EOL;
-
-if ($economisit !== 1000 || $deStrans !== 2000) {
+if ($progres['economisit'] !== 1000.0 || $progres['deStrans'] !== 2000.0) {
     exit(1);
 }
 
