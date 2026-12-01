@@ -10,3 +10,13 @@ Un membru autentificat al familiei vrea să vadă cât mai poate cheltui pe alim
 4. În bugetul lunii, membrul vede 500 MDL alocați, 120 MDL cheltuiți și **380 MDL disponibili** la „Alimente”.
 
 Suma disponibilă se obține scăzând din buget toate cheltuielile familiei din categoria și luna selectate. Pentru a verifica exemplul din terminal, rulează `php verificari/buget_alimente.php` din directorul proiectului.
+
+## Pun bani deoparte pentru un obiectiv
+
+Un membru autentificat al familiei înregistrează o contribuție la un obiectiv de economisire. În acest exemplu, familia vrea să cumpere o bicicletă de 3 000 MDL și a strâns deja 800 MDL.
+
+1. Membrul deschide lista de obiective și alege „Bicicletă”.
+2. Selectează „Adaugă o contribuție”, introduce 200 MDL în câmpul „Sumă” și salvează.
+3. După salvare, pagina obiectivului trebuie să arate **1 000 MDL economisiți** (800 + 200) și **2 000 MDL de strâns** (3 000 − 1 000).
+
+Pentru a verifica aceste sume, rulează `php verificari/obiectiv_economisire.php` din directorul proiectului.
