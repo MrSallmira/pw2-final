@@ -21,4 +21,20 @@ if ($solduri['Cont curent'] !== 7200 || $solduri['Economii'] !== 500) {
     exit(1);
 }
 
+$solduriInainte = $solduri;
+$venitVacanta = ['cont' => 'Vacanță', 'suma' => 300];
+
+try {
+    $solduri = adaugaVenitInCont($solduri, $venitVacanta);
+    echo "Eroare: funcția a acceptat un cont inexistent.", PHP_EOL;
+    exit(1);
+} catch (InvalidArgumentException $eroare) {
+    echo $eroare->getMessage(), PHP_EOL;
+}
+
+if ($solduri !== $solduriInainte) {
+    echo "Eroare: lista conturilor sau soldurile s-au modificat.", PHP_EOL;
+    exit(1);
+}
+
 echo "OK", PHP_EOL;
