@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-$solduri = ['Cont curent' => 1200];
+require_once __DIR__ . '/../src/Economie/venit.php';
+
+$solduri = ['Cont curent' => 1200, 'Economii' => 500];
 $venit = [
     'cont' => 'Cont curent',
     'sursa' => 'Salariu',
@@ -10,10 +12,12 @@ $venit = [
     'suma' => 6000,
 ];
 
-$solduri[$venit['cont']] += $venit['suma'];
+$solduri = adaugaVenitInCont($solduri, $venit);
 echo $venit['cont'], ' — sold după încasare: ', $solduri[$venit['cont']], ' MDL.', PHP_EOL;
 
-if ($solduri['Cont curent'] !== 7200) {
+echo 'Economii: ', $solduri['Economii'], ' MDL.', PHP_EOL;
+
+if ($solduri['Cont curent'] !== 7200 || $solduri['Economii'] !== 500) {
     exit(1);
 }
 
