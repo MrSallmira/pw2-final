@@ -20,3 +20,14 @@ Un membru autentificat al familiei înregistrează o contribuție la un obiectiv
 3. După salvare, pagina obiectivului trebuie să arate **1 000 MDL economisiți** (800 + 200) și **2 000 MDL de strâns** (3 000 − 1 000).
 
 Pentru a verifica aceste sume, rulează `php verificari/obiectiv_economisire.php` din directorul proiectului.
+
+## Înregistrez un venit
+
+Un membru autentificat al familiei înregistrează salariul în contul în care a primit banii.
+
+1. Membrul deschide formularul „Venit nou”. Din lista conturilor familiei alege „Cont curent”, cu soldul inițial de 1 200 MDL.
+2. În câmpul „Sursă” scrie „Salariu”, la „Data încasării” alege 2 decembrie 2026, iar la „Sumă” introduce 6 000 MDL.
+3. Salvează venitul și deschide istoricul contului. Acolo trebuie să apară o singură încasare de 6 000 MDL cu sursa și data introduse.
+4. Verifică soldul contului după salvare. Cei 1 200 MDL inițiali plus salariul de 6 000 MDL dau **7 200 MDL**.
+
+Calculul din exemplu se poate verifica din directorul proiectului cu `php verificari/venit.php`.
