@@ -18,3 +18,16 @@ Dobânda totală este de 210 MDL.
 Funcția [prognozeazaSoldul()](src/Economie/prognoza.php) primește soldurile de la sfârșitul unor luni consecutive, de la cel mai vechi la cel mai recent. Pentru luna următoare calculează media ultimelor trei solduri și rotunjește rezultatul la doi zecimali. Dacă sunt mai puțin de trei luni, funcția semnalează că istoricul este insuficient.
 
 Pentru soldurile de 900, 1 200, 1 500 și 1 800 MDL, ultimele trei luni dau (1 200 + 1 500 + 1 800) / 3 = **1 500 MDL**.
+
+## Verificarea mediului PHP
+
+Proiectul cere PHP 8.4 sau mai nou. Deschide terminalul în folderul proiectului și rulează pe rând cele două comenzi:
+
+```sh
+php -v
+php --ini
+```
+
+Citește versiunea de pe primul rând afișat de `php -v`. În rezultatul comenzii `php --ini`, caută `Loaded Configuration File`. Dacă acolo apare o cale, aceea este calea fișierului `php.ini` încărcat de PHP în terminal.
+
+Exemplu din mediul de verificare: `php -v` a afișat `PHP 8.4.28 (cli)`, iar la `Loaded Configuration File` a apărut `(none)`. În acest mediu, PHP 8.4.28 rulează fără un fișier `php.ini` încărcat.
