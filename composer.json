@@ -1,0 +1,15 @@
+{
+    "name": "mrsallmira/pw2-final",
+    "description": "Gestiunea bugetului familial",
+    "type": "project",
+    "require": {
+        "php": ">=8.4"
+    },
+    "scripts": {
+        "verifica-buget": [
+            "@php verificari/venit.php",
+            "@php verificari/buget_alimente.php",
+            "@php verificari/obiectiv_economisire.php"
+        ]
+    }
+}
