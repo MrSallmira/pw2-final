@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/conturi.php';
+
+session_start([
+    'use_strict_mode' => 1, 'cookie_httponly' => 1, 'cookie_samesite' => 'Lax',
+    'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+]);
+header('Cache-Control: no-store');
+$_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+$db = baza();
+$user = utilizatorCurent($db);
+$page = $_GET['p'] ?? ($user ? 'buget' : 'login');
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+$erori = [];
+function h(mixed $v): string
+{
+    return htmlspecialchars(is_scalar($v) ? (string) $v : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+function mergi(string $pagina): never
+{
+    header('Location: ?p=' . $pagina, true, 303);
+    exit;
+}
+function csrf(): string
+{
+    return '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
+}
+if (!in_array($page, ['login', 'inregistrare', 'buget', 'admin', 'logout'], true)) {
+    http_response_code(404);
+    exit('Pagina nu există.');
+}
+if ($post && (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf']))) {
+    http_response_code(403);
+    exit('Reîncarcă formularul.');
+}
+if (!in_array($page, ['login', 'inregistrare'], true) && !$user) {
+    mergi('login');
+}
+if ($page === 'admin' && $user['rol'] !== 'administrator') {
+    http_response_code(403);
+    exit('Acces rezervat administratorului.');
+}
+if ($page === 'logout') {
+    if (!$post) {
+        header('Allow: POST', true, 405);
+        exit;
+    }
+    interogare($db, 'DELETE FROM tokenuri WHERE utilizator = ?', [$user['id']]);
+    seteazaToken('', time() - 3600);
+    $_SESSION = [];
+    session_destroy();
+    mergi('login');
+}
+if ($post && in_array($page, ['login', 'inregistrare'], true)) {
+    $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
+    $parola = $_POST['parola'] ?? '';
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $erori['email'] = 'Adresa de e-mail este invalidă.';
+    }
+    if (!is_string($parola) || strlen($parola) < 8 || strlen($parola) > 72 || str_contains($parola, "\0")) {
+        $erori['parola'] = 'Introdu o parolă de 8–72 de octeți.';
+    }
+    if (!$erori && $page === 'inregistrare') {
+        $creat = interogare($db, 'INSERT INTO utilizatori (email, parola) VALUES (?, ?) ON CONFLICT(email) DO NOTHING',
+            [$email, password_hash($parola, PASSWORD_DEFAULT)]);
+        if ($creat->rowCount() === 1) {
+            mergi('login');
+        }
+        $erori['email'] = 'Adresa este deja înregistrată.';
+    } elseif (!$erori) {
+        $cont = interogare($db, 'SELECT id, parola FROM utilizatori WHERE email = ?', [$email])->fetch();
+        if ($cont && password_verify($parola, $cont['parola'])) {
+            incepeSesiunea((int) $cont['id']);
+            if (isset($_COOKIE['buget_token'])) {
+                interogare($db, 'DELETE FROM tokenuri WHERE amprenta = ?', [hash('sha256', $_COOKIE['buget_token'])]);
+                seteazaToken('', time() - 3600);
+            }
+            if (isset($_POST['retine'])) {
+                retineAcces($db, (int) $cont['id']);
+            }
+            mergi('buget');
+        }
+        $erori['parola'] = 'Date de autentificare incorecte.';
+    }
+}
+if ($post && $page === 'buget') {
+    $rand = valideazaCheltuiala($_POST, $erori);
+    if ($rand) {
+        interogare($db, 'INSERT INTO cheltuieli (utilizator, categorie, data, bani) VALUES (?, ?, ?, ?)', [$user['id'], ...$rand]);
+        mergi('buget');
+    }
+}
+if ($erori) {
+    http_response_code(422);
+}
+?>
+<!doctype html><html lang="ro"><meta charset="utf-8"><title>Bugetul familiei</title>
+<h1>Bugetul familiei</h1>
+<?php if ($page === 'login' || $page === 'inregistrare'): ?>
+<h2><?= $page === 'login' ? 'Autentificare' : 'Cont nou' ?></h2>
+<form method="post"><?= csrf() ?>
+<label>E-mail <input name="email" type="email" value="<?= h($_POST['email'] ?? '') ?>"></label> <?= h($erori['email'] ?? '') ?><br>
+<label>Parolă <input name="parola" type="password"></label> <?= h($erori['parola'] ?? '') ?><br>
+<?php if ($page === 'login'): ?><label><input type="checkbox" name="retine">Ține-mă minte</label><?php endif ?>
+<button><?= $page === 'login' ? 'Intră în cont' : 'Creează contul' ?></button></form>
+<a href="?p=inregistrare">Înregistrare</a> · <a href="?p=login">Autentificare</a>
+<?php else: ?>
+<nav><a href="?p=buget">Cheltuieli</a> <?php if ($user['rol'] === 'administrator'): ?><a href="?p=admin">Administrare</a><?php endif ?></nav>
+<form method="post" action="?p=logout"><?= csrf() ?><button>Ieșire</button></form>
+<?php if ($page === 'admin'): ?><h2>Administrare</h2>
+<?php else: ?><h2>Cheltuială nouă</h2>
+<form method="post"><?= csrf() ?>
+<label>Categorie <select name="categorie"><?php foreach (['Alimente', 'Transport', 'Locuință', 'Altele'] as $cat): ?>
+<option<?= ($_POST['categorie'] ?? '') === $cat ? ' selected' : '' ?>><?= h($cat) ?></option><?php endforeach ?></select></label> <?= h($erori['categorie'] ?? '') ?><br>
+<label>Data <input type="date" name="data" value="<?= h($_POST['data'] ?? date('Y-m-d')) ?>"></label> <?= h($erori['data'] ?? '') ?><br>
+<label>Sumă (MDL) <input name="suma" value="<?= h($_POST['suma'] ?? '') ?>"></label> <?= h($erori['suma'] ?? '') ?><br>
+<button>Salvează</button></form><h2>Cheltuielile mele</h2><ul>
+<?php foreach (interogare($db, 'SELECT * FROM cheltuieli WHERE utilizator = ? ORDER BY id DESC', [$user['id']]) as $r): ?>
+<li><?= h($r['data']) ?> · <?= h($r['categorie']) ?> · <?= number_format($r['bani'] / 100, 2, '.', '') ?> MDL</li>
+<?php endforeach ?></ul><?php endif; endif ?>
+</html>

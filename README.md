@@ -31,3 +31,9 @@ php --ini
 Citește versiunea de pe primul rând afișat de `php -v`. În rezultatul comenzii `php --ini`, caută `Loaded Configuration File`. Dacă acolo apare o cale, aceea este calea fișierului `php.ini` încărcat de PHP în terminal.
 
 Exemplu din mediul de verificare: `php -v` a afișat `PHP 8.4.28 (cli)`, iar la `Loaded Configuration File` a apărut `(none)`. În acest mediu, PHP 8.4.28 rulează fără un fișier `php.ini` încărcat.
+
+## Pornire locală pentru E2
+
+Cu PHP 8.4+, PDO SQLite și un director de sesiuni accesibil, rulează `php -S 127.0.0.1:8000 -t public` și deschide `http://127.0.0.1:8000`. Înregistrează un cont, apoi autentifică-te. Contul nou are rolul de membru. Pentru a promova un cont de test deja înregistrat, rulează local `php bin/administrator.php adresa@example.test`.
+
+Datele pentru E2 sunt păstrate în SQLite, în directorul privat `var/`. Poți alege un alt director privat prin `BUGET_DATE`. Folosește `public/` ca rădăcină web și HTTPS la publicare.
