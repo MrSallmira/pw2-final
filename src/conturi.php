@@ -87,7 +87,7 @@ function valideazaCheltuiala(array $date, array &$erori): ?array
     if (!in_array($categorie, ['Alimente', 'Transport', 'Locuință', 'Altele'], true)) {
         $erori['categorie'] = 'Alege o categorie.';
     }
-    $zi = is_string($data) ? DateTimeImmutable::createFromFormat('!Y-m-d', $data) : false;
+    $zi = is_string($data) && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $data) ? DateTimeImmutable::createFromFormat('!Y-m-d', $data) : false;
     if (!$zi || $zi->format('Y-m-d') !== $data) {
         $erori['data'] = 'Introdu o dată validă.';
     }

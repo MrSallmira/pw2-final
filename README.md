@@ -37,3 +37,5 @@ Exemplu din mediul de verificare: `php -v` a afișat `PHP 8.4.28 (cli)`, iar la 
 Cu PHP 8.4+, PDO SQLite și un director de sesiuni accesibil, rulează `php -S 127.0.0.1:8000 -t public` și deschide `http://127.0.0.1:8000`. Înregistrează un cont, apoi autentifică-te. Contul nou are rolul de membru. Pentru a promova un cont de test deja înregistrat, rulează local `php bin/administrator.php adresa@example.test`.
 
 Datele pentru E2 sunt păstrate în SQLite, în directorul privat `var/`. Poți alege un alt director privat prin `BUGET_DATE`. Folosește `public/` ca rădăcină web și HTTPS la publicare.
+
+În pagina Administrare, un administrator poate importa cheltuieli în propriul cont dintr-un fișier JSON de maximum 64 KiB. Exemplu: `[{"categorie":"Alimente","data":"2026-12-04","suma":"80.00"}]`. Exportul din meniu descarcă toate cheltuielile contului curent în același format. Pentru testul HTTP complet, activează și extensia `fileinfo`, instalează Python 3 și rulează `php verificari/e2.php`. Testul pornește un server local și lucrează cu date temporare.

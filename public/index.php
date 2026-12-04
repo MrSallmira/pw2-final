@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/conturi.php';
+require dirname(__DIR__) . '/src/transfer.php';
 
 session_start([
     'use_strict_mode' => 1, 'cookie_httponly' => 1, 'cookie_samesite' => 'Lax',
@@ -28,7 +29,7 @@ function csrf(): string
 {
     return '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
 }
-if (!in_array($page, ['login', 'inregistrare', 'buget', 'admin', 'logout'], true)) {
+if (!in_array($page, ['login', 'inregistrare', 'buget', 'admin', 'export', 'logout'], true)) {
     http_response_code(404);
     exit('Pagina nu există.');
 }
@@ -42,6 +43,17 @@ if (!in_array($page, ['login', 'inregistrare'], true) && !$user) {
 if ($page === 'admin' && $user['rol'] !== 'administrator') {
     http_response_code(403);
     exit('Acces rezervat administratorului.');
+}
+if ($page === 'export') {
+    exportaCheltuieli($db, (int) $user['id']);
+}
+if ($page === 'admin' && $post) {
+    try {
+        $_SESSION['importate'] = importaCheltuieli($db, (int) $user['id'], $_FILES['fisier'] ?? []);
+        mergi('admin');
+    } catch (EroareImport $e) {
+        $erori['fisier'] = $e->getMessage();
+    }
 }
 if ($page === 'logout') {
     if (!$post) {
@@ -108,9 +120,13 @@ if ($erori) {
 <button><?= $page === 'login' ? 'Intră în cont' : 'Creează contul' ?></button></form>
 <a href="?p=inregistrare">Înregistrare</a> · <a href="?p=login">Autentificare</a>
 <?php else: ?>
-<nav><a href="?p=buget">Cheltuieli</a> <?php if ($user['rol'] === 'administrator'): ?><a href="?p=admin">Administrare</a><?php endif ?></nav>
+<nav><a href="?p=buget">Cheltuieli</a> · <a href="?p=export">Export JSON</a> <?php if ($user['rol'] === 'administrator'): ?><a href="?p=admin">Administrare</a><?php endif ?></nav>
 <form method="post" action="?p=logout"><?= csrf() ?><button>Ieșire</button></form>
 <?php if ($page === 'admin'): ?><h2>Administrare</h2>
+<?php if (isset($_SESSION['importate'])): ?><p>Cheltuieli importate: <?= (int) $_SESSION['importate'] ?></p><?php unset($_SESSION['importate']); endif ?>
+<form method="post" enctype="multipart/form-data"><?= csrf() ?>
+<label>Cheltuieli în format JSON (maximum 64 KiB) <input type="file" name="fisier" accept=".json"></label>
+<?= h($erori['fisier'] ?? '') ?><button>Importă</button></form>
 <?php else: ?><h2>Cheltuială nouă</h2>
 <form method="post"><?= csrf() ?>
 <label>Categorie <select name="categorie"><?php foreach (['Alimente', 'Transport', 'Locuință', 'Altele'] as $cat): ?>
