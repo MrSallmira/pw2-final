@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-final class EroareImport extends RuntimeException
-{
-}
+use Buget\Exception\EroareImport;
+
+require_once __DIR__ . '/Exception/EroareImport.php';
 
 function importaCheltuieli(PDO $db, int $id, array $fisier): int
 {
@@ -41,7 +41,7 @@ function importaCheltuieli(PDO $db, int $id, array $fisier): int
         }
         $db->beginTransaction();
         foreach ($randuri as $rand) {
-            interogare($db, 'INSERT INTO cheltuieli (utilizator, categorie, data, bani) VALUES (?, ?, ?, ?)', [$id, ...$rand]);
+            adaugaCheltuiala($db, $id, $rand);
         }
         $db->commit();
         return count($randuri);
@@ -62,7 +62,7 @@ function importaCheltuieli(PDO $db, int $id, array $fisier): int
 function exportaCheltuieli(PDO $db, int $id): never
 {
     $lista = [];
-    foreach (interogare($db, 'SELECT categorie, data, bani FROM cheltuieli WHERE utilizator = ? ORDER BY id', [$id]) as $rand) {
+    foreach (cheltuielileMele($db, $id) as $rand) {
         $lista[] = [
             'categorie' => $rand['categorie'], 'data' => $rand['data'],
             'suma' => number_format($rand['bani'] / 100, 2, '.', ''),

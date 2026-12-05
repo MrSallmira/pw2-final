@@ -37,6 +37,20 @@ if ($post && (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf
     http_response_code(403);
     exit('Reîncarcă formularul.');
 }
+$cale = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ($cale !== '/' && $cale !== '/index.php') {
+    if (!folosesteMaria($db) || !preg_match('~^/gestiune/([a-z_]+)(?:/([1-9][0-9]*))?/?$~D', $cale, $ruta)) {
+        http_response_code(404);
+        exit;
+    }
+    if (!$user) {
+        header('Location: /?p=login', true, 303);
+        exit;
+    }
+    require dirname(__DIR__) . '/vendor/autoload.php';
+    (new \Buget\Controller\GestiuneController())->afiseaza($db, $user, $ruta[1], isset($ruta[2]) ? (int) $ruta[2] : null);
+    exit;
+}
 if (!in_array($page, ['login', 'inregistrare'], true) && !$user) {
     mergi('login');
 }
@@ -51,7 +65,7 @@ if ($page === 'admin' && $post) {
     try {
         $_SESSION['importate'] = importaCheltuieli($db, (int) $user['id'], $_FILES['fisier'] ?? []);
         mergi('admin');
-    } catch (EroareImport $e) {
+    } catch (\Buget\Exception\EroareImport $e) {
         $erori['fisier'] = $e->getMessage();
     }
 }
@@ -76,9 +90,7 @@ if ($post && in_array($page, ['login', 'inregistrare'], true)) {
         $erori['parola'] = 'Introdu o parolă de 8–72 de octeți.';
     }
     if (!$erori && $page === 'inregistrare') {
-        $creat = interogare($db, 'INSERT INTO utilizatori (email, parola) VALUES (?, ?) ON CONFLICT(email) DO NOTHING',
-            [$email, password_hash($parola, PASSWORD_DEFAULT)]);
-        if ($creat->rowCount() === 1) {
+        if (inregistreaza($db, $email, $parola)) {
             mergi('login');
         }
         $erori['email'] = 'Adresa este deja înregistrată.';
@@ -101,8 +113,12 @@ if ($post && in_array($page, ['login', 'inregistrare'], true)) {
 if ($post && $page === 'buget') {
     $rand = valideazaCheltuiala($_POST, $erori);
     if ($rand) {
-        interogare($db, 'INSERT INTO cheltuieli (utilizator, categorie, data, bani) VALUES (?, ?, ?, ?)', [$user['id'], ...$rand]);
-        mergi('buget');
+        try {
+            adaugaCheltuiala($db, (int) $user['id'], $rand);
+            mergi('buget');
+        } catch (DomainException $e) {
+            $erori['categorie'] = $e->getMessage();
+        }
     }
 }
 if ($erori) {
@@ -111,30 +127,43 @@ if ($erori) {
 ?>
 <!doctype html><html lang="ro"><meta charset="utf-8"><title>Bugetul familiei</title>
 <h1>Bugetul familiei</h1>
-<?php if ($page === 'login' || $page === 'inregistrare'): ?>
+<?php if ($page === 'login' || $page === 'inregistrare') : ?>
 <h2><?= $page === 'login' ? 'Autentificare' : 'Cont nou' ?></h2>
 <form method="post"><?= csrf() ?>
 <label>E-mail <input name="email" type="email" value="<?= h($_POST['email'] ?? '') ?>"></label> <?= h($erori['email'] ?? '') ?><br>
 <label>Parolă <input name="parola" type="password"></label> <?= h($erori['parola'] ?? '') ?><br>
-<?php if ($page === 'login'): ?><label><input type="checkbox" name="retine">Ține-mă minte</label><?php endif ?>
+    <?php if ($page === 'login') :
+        ?><label><input type="checkbox" name="retine">Ține-mă minte</label><?php
+    endif ?>
 <button><?= $page === 'login' ? 'Intră în cont' : 'Creează contul' ?></button></form>
 <a href="?p=inregistrare">Înregistrare</a> · <a href="?p=login">Autentificare</a>
-<?php else: ?>
-<nav><a href="?p=buget">Cheltuieli</a> · <a href="?p=export">Export JSON</a> <?php if ($user['rol'] === 'administrator'): ?><a href="?p=admin">Administrare</a><?php endif ?></nav>
+<?php else : ?>
+<nav><?php if (folosesteMaria($db)) :
+    ?><a href="/gestiune/tranzactii">Gestiune</a> · <?php
+     endif ?><a href="?p=buget">Cheltuieli</a> · <a href="?p=export">Export JSON</a> <?php if ($user['rol'] === 'administrator') :
+    ?><a href="?p=admin">Administrare</a><?php
+     endif ?></nav>
 <form method="post" action="?p=logout"><?= csrf() ?><button>Ieșire</button></form>
-<?php if ($page === 'admin'): ?><h2>Administrare</h2>
-<?php if (isset($_SESSION['importate'])): ?><p>Cheltuieli importate: <?= (int) $_SESSION['importate'] ?></p><?php unset($_SESSION['importate']); endif ?>
+    <?php if ($page === 'admin') :
+        ?><h2>Administrare</h2>
+        <?php if (isset($_SESSION['importate'])) :
+            ?><p>Cheltuieli importate: <?= (int) $_SESSION['importate'] ?></p><?php unset($_SESSION['importate']);
+        endif ?>
 <form method="post" enctype="multipart/form-data"><?= csrf() ?>
 <label>Cheltuieli în format JSON (maximum 64 KiB) <input type="file" name="fisier" accept=".json"></label>
-<?= h($erori['fisier'] ?? '') ?><button>Importă</button></form>
-<?php else: ?><h2>Cheltuială nouă</h2>
+        <?= h($erori['fisier'] ?? '') ?><button>Importă</button></form>
+    <?php else :
+        ?><h2>Cheltuială nouă</h2>
 <form method="post"><?= csrf() ?>
-<label>Categorie <select name="categorie"><?php foreach (['Alimente', 'Transport', 'Locuință', 'Altele'] as $cat): ?>
-<option<?= ($_POST['categorie'] ?? '') === $cat ? ' selected' : '' ?>><?= h($cat) ?></option><?php endforeach ?></select></label> <?= h($erori['categorie'] ?? '') ?><br>
+<label>Categorie <select name="categorie"><?php foreach (['Alimente', 'Transport', 'Locuință', 'Altele'] as $cat) : ?>
+<option<?= ($_POST['categorie'] ?? '') === $cat ? ' selected' : '' ?>><?= h($cat) ?></option><?php
+                                          endforeach ?></select></label> <?= h($erori['categorie'] ?? '') ?><br>
 <label>Data <input type="date" name="data" value="<?= h($_POST['data'] ?? date('Y-m-d')) ?>"></label> <?= h($erori['data'] ?? '') ?><br>
 <label>Sumă (MDL) <input name="suma" value="<?= h($_POST['suma'] ?? '') ?>"></label> <?= h($erori['suma'] ?? '') ?><br>
 <button>Salvează</button></form><h2>Cheltuielile mele</h2><ul>
-<?php foreach (interogare($db, 'SELECT * FROM cheltuieli WHERE utilizator = ? ORDER BY id DESC', [$user['id']]) as $r): ?>
+        <?php foreach (cheltuielileMele($db, (int) $user['id'], true) as $r) : ?>
 <li><?= h($r['data']) ?> · <?= h($r['categorie']) ?> · <?= number_format($r['bani'] / 100, 2, '.', '') ?> MDL</li>
-<?php endforeach ?></ul><?php endif; endif ?>
+        <?php endforeach ?></ul><?php
+    endif;
+endif ?>
 </html>

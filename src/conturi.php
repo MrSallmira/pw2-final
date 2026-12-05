@@ -13,6 +13,13 @@ function directorDate(): string
 
 function baza(): PDO
 {
+    if ($dsn = getenv('BUGET_DSN')) {
+        return new PDO($dsn, getenv('BUGET_USER') ?: '', getenv('BUGET_PASSWORD') ?: '', [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+    }
     $db = new PDO('sqlite:' . directorDate() . '/buget.sqlite', null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -66,8 +73,11 @@ function utilizatorCurent(PDO $db): ?array
     $token = $_COOKIE['buget_token'] ?? '';
     if (!isset($_SESSION['id']) && is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token)) {
         $db->beginTransaction();
-        $id = interogare($db, 'DELETE FROM tokenuri WHERE amprenta = ? AND expira > ? RETURNING utilizator',
-            [hash('sha256', $token), time()])->fetchColumn();
+        $id = interogare(
+            $db,
+            'DELETE FROM tokenuri WHERE amprenta = ? AND expira > ? RETURNING utilizator',
+            [hash('sha256', $token), time()]
+        )->fetchColumn();
         if ($id !== false) {
             retineAcces($db, (int) $id);
         }
@@ -91,8 +101,10 @@ function valideazaCheltuiala(array $date, array &$erori): ?array
     if (!$zi || $zi->format('Y-m-d') !== $data) {
         $erori['data'] = 'Introdu o dată validă.';
     }
-    if (!is_string($suma) || !preg_match('/^\d{1,9}(?:\.\d{1,2})?$/D', $suma)
-        || filter_var($suma, FILTER_VALIDATE_FLOAT) === false || (float) $suma <= 0) {
+    if (
+        !is_string($suma) || !preg_match('/^\d{1,9}(?:\.\d{1,2})?$/D', $suma)
+        || filter_var($suma, FILTER_VALIDATE_FLOAT) === false || (float) $suma <= 0
+    ) {
         $erori['suma'] = 'Introdu o sumă pozitivă cu cel mult două zecimale.';
     }
     if ($erori) {
@@ -100,4 +112,57 @@ function valideazaCheltuiala(array $date, array &$erori): ?array
     }
     [$lei, $rest] = array_pad(explode('.', $suma), 2, '');
     return [$categorie, $data, (int) $lei * 100 + (int) str_pad($rest, 2, '0')];
+}
+
+function folosesteMaria(PDO $db): bool
+{
+    return $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+}
+
+function adaugaCheltuiala(PDO $db, int $id, array $rand): void
+{
+    if (!folosesteMaria($db)) {
+        interogare($db, 'INSERT INTO cheltuieli (utilizator, categorie, data, bani) VALUES (?, ?, ?, ?)', [$id, ...$rand]);
+        return;
+    }
+    [$categorie, $data, $bani] = $rand;
+    $rezultat = interogare($db, "INSERT INTO tranzactii (cont_id, categorie_id, tip, suma, data)
+        SELECT m.cont_id, c.id, 'cheltuiala', ?, ? FROM membri_cont m
+        JOIN conturi a ON a.id=m.cont_id AND a.moneda='MDL' JOIN categorii c ON c.nume=?
+        WHERE m.utilizator_id=? ORDER BY m.cont_id LIMIT 1", [number_format($bani / 100, 2, '.', ''), $data, $categorie, $id]);
+    if ($rezultat->rowCount() !== 1) {
+        throw new DomainException('Este necesar un cont în MDL și o categorie existentă.');
+    }
+}
+
+function cheltuielileMele(PDO $db, int $id, bool $desc = false): PDOStatement
+{
+    $ordine = $desc ? 'DESC' : 'ASC';
+    $sql = folosesteMaria($db)
+        ? "SELECT c.nume AS categorie, t.data, t.suma * 100 AS bani FROM tranzactii t
+           JOIN categorii c ON c.id=t.categorie_id JOIN membri_cont m ON m.cont_id=t.cont_id
+           JOIN conturi a ON a.id=t.cont_id WHERE m.utilizator_id=? AND a.moneda='MDL' AND t.tip='cheltuiala' ORDER BY t.id $ordine"
+        : "SELECT categorie, data, bani FROM cheltuieli WHERE utilizator=? ORDER BY id $ordine";
+    return interogare($db, $sql, [$id]);
+}
+
+function inregistreaza(PDO $db, string $email, string $parola): bool
+{
+    $db->beginTransaction();
+    try {
+        interogare($db, 'INSERT INTO utilizatori (email, parola) VALUES (?, ?)', [$email, password_hash($parola, PASSWORD_DEFAULT)]);
+        if (folosesteMaria($db)) {
+            $id = $db->lastInsertId();
+            $db->exec("INSERT INTO conturi (nume) VALUES ('Cont personal')");
+            interogare($db, 'INSERT INTO membri_cont VALUES (?, ?)', [$db->lastInsertId(), $id]);
+        }
+        $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        $db->rollBack();
+        if ($e instanceof PDOException && in_array($e->errorInfo[1] ?? null, [19, 1062], true)) {
+            return false;
+        }
+        throw $e;
+    }
 }

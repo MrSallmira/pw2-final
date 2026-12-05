@@ -44,7 +44,7 @@ class Browser:
             headers['Content-Type'] = 'multipart/form-data; boundary=' + boundary
         elif campuri is not None:
             body = urllib.parse.urlencode(dict(campuri, csrf=self.token)).encode()
-        req = urllib.request.Request(self.url + '?p=' + pagina, data=body, headers=headers)
+        req = urllib.request.Request(self.url + (pagina if pagina.startswith('gestiune/') else '?p=' + pagina), data=body, headers=headers)
         try:
             response = self.client.open(req, timeout=8)
         except urllib.error.HTTPError as error:

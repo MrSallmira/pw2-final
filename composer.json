@@ -11,5 +11,10 @@
             "@php verificari/buget_alimente.php",
             "@php verificari/obiectiv_economisire.php"
         ]
+    },
+    "autoload": {
+        "psr-4": {
+            "Buget\\": "src/"
+        }
     }
 }

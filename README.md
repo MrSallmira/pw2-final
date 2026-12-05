@@ -39,3 +39,21 @@ Cu PHP 8.4+, PDO SQLite și un director de sesiuni accesibil, rulează `php -S 1
 Datele pentru E2 sunt păstrate în SQLite, în directorul privat `var/`. Poți alege un alt director privat prin `BUGET_DATE`. Folosește `public/` ca rădăcină web și HTTPS la publicare.
 
 În pagina Administrare, un administrator poate importa cheltuieli în propriul cont dintr-un fișier JSON de maximum 64 KiB. Exemplu: `[{"categorie":"Alimente","data":"2026-12-04","suma":"80.00"}]`. Exportul din meniu descarcă toate cheltuielile contului curent în același format. Pentru testul HTTP complet, activează și extensia `fileinfo`, instalează Python 3 și rulează `php verificari/e2.php`. Testul pornește un server local și lucrează cu date temporare.
+
+## Pornire locală pentru E3
+
+Folosește MariaDB cu InnoDB, PHP 8.4 sau mai nou, PDO MySQL, fileinfo și Composer. Creează o bază pentru proiect și aplică în ordine fișierele SQL din `database/migrations/`. A treia migrare adaugă categoriile folosite de formularul E2. În PowerShell poți configura conexiunea pentru terminalul curent astfel:
+
+```powershell
+$env:BUGET_DSN = 'mysql:host=127.0.0.1;dbname=buget;charset=utf8mb4'
+$env:BUGET_USER = 'buget'
+$env:BUGET_PASSWORD = Read-Host 'Parola MariaDB' -MaskInput
+composer install
+php -S 127.0.0.1:8000 -t public public/index.php
+```
+
+Deschide pagina principală, înregistrează un membru și intră în „Gestiune”. Contul personal în MDL se creează la înregistrare. Formularul simplu și importul E2 folosesc primul cont accesibil în MDL, în ordinea ID-ului. În formularul E3 alegi explicit contul. Membrii gestionează datele conturilor lor. Administratorii pot modifica și utilizatori, categorii și cursuri valutare. SQLite rămâne disponibil pentru scenariul E2 când variabila BUGET_DSN lipsește. Datele SQLite existente rămân în fișierul original.
+
+Exemplu de listă: `/gestiune/tranzactii?categorie=Alimente&sort=suma&ordine=desc&marime=1&pagina=2`. Ruta trece prin controllerul de gestiune, repository și vizualizarea din `views/gestiune.php`.
+
+Pentru probe pregătește o bază MariaDB de test goală. Setează `BUGET_TEST_DSN`, `BUGET_TEST_USER` și `BUGET_TEST_PASSWORD` pentru acea bază. Rulează `php verificari/schema_e3.php`, apoi `php verificari/e3.php` cu Python 3 disponibil. Scenariul pornește serverul HTTP local, verifică toate cele șapte resurse și lasă datele de probă în baza de test. Rulează `composer audit --locked` pentru dependențele din fișierul lock.
