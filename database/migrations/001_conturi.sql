@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS utilizatori (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    parola VARCHAR(255) NOT NULL,
+    rol ENUM('membru', 'administrator') NOT NULL DEFAULT 'membru'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS conturi (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nume VARCHAR(100) NOT NULL,
+    moneda CHAR(3) NOT NULL DEFAULT 'MDL',
+    sold_initial DECIMAL(15,2) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS membri_cont (
+    cont_id BIGINT UNSIGNED NOT NULL,
+    utilizator_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (cont_id, utilizator_id),
+    INDEX idx_membru_cont (utilizator_id, cont_id),
+    FOREIGN KEY (cont_id) REFERENCES conturi(id) ON DELETE CASCADE,
+    FOREIGN KEY (utilizator_id) REFERENCES utilizatori(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS tokenuri (
+    amprenta CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    utilizator BIGINT UNSIGNED NOT NULL,
+    expira BIGINT UNSIGNED NOT NULL,
+    FOREIGN KEY (utilizator) REFERENCES utilizatori(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
