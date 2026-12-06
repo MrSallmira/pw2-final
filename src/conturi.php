@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/configurare.php';
+
 function directorDate(): string
 {
-    $dir = getenv('BUGET_DATE') ?: dirname(__DIR__) . '/var';
+    $dir = configurareBuget('BUGET_DATE') ?: dirname(__DIR__) . '/var';
     if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
         throw new RuntimeException('Directorul de date este indisponibil.');
     }
@@ -13,8 +15,8 @@ function directorDate(): string
 
 function baza(): PDO
 {
-    if ($dsn = getenv('BUGET_DSN')) {
-        return new PDO($dsn, getenv('BUGET_USER') ?: '', getenv('BUGET_PASSWORD') ?: '', [
+    if ($dsn = configurareBuget('BUGET_DSN')) {
+        return new PDO($dsn, configurareBuget('BUGET_USER') ?: '', configurareBuget('BUGET_PASSWORD') ?: '', [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
@@ -35,6 +37,9 @@ function baza(): PDO
     $db->exec('CREATE TABLE IF NOT EXISTS cheltuieli (
         id INTEGER PRIMARY KEY, utilizator INTEGER NOT NULL REFERENCES utilizatori(id),
         categorie TEXT NOT NULL, data TEXT NOT NULL, bani INTEGER NOT NULL CHECK (bani > 0)
+    )');
+    $db->exec('CREATE TABLE IF NOT EXISTS incercari_login (
+        cheie TEXT NOT NULL, interval_id INTEGER NOT NULL, numar INTEGER NOT NULL, PRIMARY KEY (interval_id, cheie)
     )');
     return $db;
 }

@@ -57,3 +57,9 @@ Deschide pagina principală, înregistrează un membru și intră în „Gestiun
 Exemplu de listă: `/gestiune/tranzactii?categorie=Alimente&sort=suma&ordine=desc&marime=1&pagina=2`. Ruta trece prin controllerul de gestiune, repository și vizualizarea din `views/gestiune.php`.
 
 Pentru probe pregătește o bază MariaDB de test goală. Setează `BUGET_TEST_DSN`, `BUGET_TEST_USER` și `BUGET_TEST_PASSWORD` pentru acea bază. Rulează `php verificari/schema_e3.php`, apoi `php verificari/e3.php` cu Python 3 disponibil. Scenariul pornește serverul HTTP local, verifică toate cele șapte resurse și lasă datele de probă în baza de test. Rulează `composer audit --locked` pentru dependențele din fișierul lock.
+
+## Protecții E4
+
+Aplică și migrarea `database/migrations/004_limitare_login.sql` la actualizarea unei baze MariaDB existente. Pentru configurare locală, copiază `.env.example` în `.env` în rădăcina proiectului și completează valorile local. Variabilele de mediu ale serverului au prioritate. Păstrează doar `public/` ca rădăcină web.
+
+Pe o bază de test, rulează `python verificari/audit_e4.py php` după instalarea PHP 8.4+ și Python 3. Testul verifică antetele, respingerea unui formular fără token CSRF și limita de cinci încercări de autentificare pentru aceeași adresă de e-mail și același IP într-un interval de zece minute. Rezultatele pe categorii sunt în [auditul E4](docs/audit-owasp-2025.md).

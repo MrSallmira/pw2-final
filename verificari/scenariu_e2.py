@@ -50,6 +50,7 @@ class Browser:
         except urllib.error.HTTPError as error:
             response = error
         with response:
+            self.antete = response.headers
             s = response.read().decode()
             m = re.search(r'name="csrf" value="([a-f0-9]+)"', s)
             if m:
@@ -87,7 +88,7 @@ def flux(url, php, root, env, complet):
     print('OK')
 
 
-def ruleaza(php, root, complet=True):
+def ruleaza(php, root, complet=True, scenariu=flux):
     with tempfile.TemporaryDirectory() as work:
         env = dict(os.environ, BUGET_DATE=str(Path(work) / 'date'))
         with socket.socket() as sock:
@@ -103,7 +104,7 @@ def ruleaza(php, root, complet=True):
                         break
                 except OSError:
                     time.sleep(.03)
-            flux('http://' + host + '/', php, root, env, complet)
+            scenariu('http://' + host + '/', php, root, env, complet)
         finally:
             server.terminate()
             server.wait(timeout=10)

@@ -5,6 +5,16 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/conturi.php';
 require dirname(__DIR__) . '/src/transfer.php';
 
+require dirname(__DIR__) . '/src/limitare.php';
+
+set_exception_handler(static function (Throwable $e): void {
+    error_log('Eroare aplicație: ' . $e::class);
+    http_response_code(500);
+    echo 'Serviciul este temporar indisponibil.';
+});
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 session_start([
     'use_strict_mode' => 1, 'cookie_httponly' => 1, 'cookie_samesite' => 'Lax',
     'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
@@ -95,8 +105,18 @@ if ($post && in_array($page, ['login', 'inregistrare'], true)) {
         }
         $erori['email'] = 'Adresa este deja înregistrată.';
     } elseif (!$erori) {
+        $acum = time();
+        $cheie = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $email);
+        $pauza = asteptareLogin($db, $cheie, $acum);
+        if ($pauza > 0) {
+            error_log('Autentificare limitată.');
+            header('Retry-After: ' . $pauza);
+            http_response_code(429);
+            exit('Prea multe încercări. Încearcă mai târziu.');
+        }
         $cont = interogare($db, 'SELECT id, parola FROM utilizatori WHERE email = ?', [$email])->fetch();
         if ($cont && password_verify($parola, $cont['parola'])) {
+            interogare($db, 'DELETE FROM incercari_login WHERE cheie=? AND interval_id=?', [$cheie, intdiv($acum, 600)]);
             incepeSesiunea((int) $cont['id']);
             if (isset($_COOKIE['buget_token'])) {
                 interogare($db, 'DELETE FROM tokenuri WHERE amprenta = ?', [hash('sha256', $_COOKIE['buget_token'])]);
