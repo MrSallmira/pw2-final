@@ -67,6 +67,13 @@ def scenariu(url):
     verifica(status == 422, 'import invalid')
     total = sum(float(r['suma']) for r in json.loads(admin.cere('export')[1]) if r['categorie'] == 'Alimente')
     verifica(total == 100, 'total după import')
+    inainte = json.loads(admin.cere('export')[1])
+    lot = [dict(rand, suma='11.11'), dict(rand, suma='22.22')]
+    status, corp = admin.cere('admin', fisier=json.dumps(lot).encode())
+    verifica(status == 422 and 'Importul nu a putut fi efectuat.' in corp, 'refuz la scriere în MariaDB')
+    status, corp = admin.cere('export')
+    verifica(status == 200 and json.loads(corp) == inainte, 'rollback integral după a doua inserare')
+    print('Rollback SQL confirmat: export identic, total Alimente 100 MDL.')
     print('OK: CRUD 7 entități, pagini 80/20 MDL, acces extern respins, total după import 100 MDL.')
 
 

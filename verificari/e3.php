@@ -25,8 +25,24 @@ $cont = interogare($db, 'SELECT cont_id FROM membri_cont WHERE utilizator_id=?',
 interogare($db, 'INSERT INTO membri_cont VALUES (?, ?)', [$cont, $ids['membru']]);
 $categorii = $db->query('SELECT nume, id FROM categorii')->fetchAll(PDO::FETCH_KEY_PAIR);
 $python = getenv('PYTHON') ?: (PHP_OS_FAMILY === 'Windows' ? 'python' : 'python3');
-$proces = proc_open([
-    $python, __DIR__ . '/scenariu_e3.py', PHP_BINARY, $prefix, $parola,
-    $cont, $categorii['Alimente'], $categorii['Transport'],
-], [STDIN, STDOUT, STDERR], $pipes);
-exit(is_resource($proces) ? proc_close($proces) : 1);
+// Trigger temporar, limitat la contul creat în baza dedicată testului.
+$trigger = 'test_import_' . $prefix;
+$contTest = (int) $cont;
+$db->exec("CREATE TRIGGER $trigger AFTER INSERT ON tranzactii FOR EACH ROW
+    BEGIN
+        IF NEW.cont_id = $contTest AND NEW.suma = 11.11 THEN
+            SET @primul_rand_e3 = NEW.id;
+        ELSEIF NEW.cont_id = $contTest AND NEW.suma = 22.22 AND @primul_rand_e3 IS NOT NULL THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Al doilea rând de test a fost respins';
+        END IF;
+    END");
+try {
+    $proces = proc_open([
+        $python, __DIR__ . '/scenariu_e3.py', PHP_BINARY, $prefix, $parola,
+        $cont, $categorii['Alimente'], $categorii['Transport'],
+    ], [STDIN, STDOUT, STDERR], $pipes);
+    $status = is_resource($proces) ? proc_close($proces) : 1;
+} finally {
+    $db->exec("DROP TRIGGER $trigger");
+}
+exit($status);
