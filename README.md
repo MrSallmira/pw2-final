@@ -63,3 +63,23 @@ Pentru probe pregătește o bază MariaDB de test goală. Setează `BUGET_TEST_D
 Aplică și migrarea `database/migrations/004_limitare_login.sql` la actualizarea unei baze MariaDB existente. Pentru configurare locală, copiază `.env.example` în `.env` în rădăcina proiectului și completează valorile local. Variabilele de mediu ale serverului au prioritate. Păstrează doar `public/` ca rădăcină web.
 
 Pe o bază de test, rulează `python verificari/audit_e4.py php` după instalarea PHP 8.4+ și Python 3. Testul verifică antetele, respingerea unui formular fără token CSRF și limita de cinci încercări de autentificare pentru aceeași adresă de e-mail și același IP într-un interval de zece minute. Rezultatele pe categorii sunt în [auditul E4](docs/audit-owasp-2025.md).
+
+## API de buget și cursul EUR
+
+Folosește o bază MariaDB de test cu migrările 001–005, PHP 8.4+ cu PDO MySQL, cURL și SimpleXML. Rulează `composer install` și pornește aplicația din rădăcina proiectului cu `php -S 127.0.0.1:8000 -t public public/index.php`. Înregistrează un utilizator. Dintr-un terminal cu aceeași configurație de bază de date rulează `php bin/token-api.php adresa@example.test` pentru adresa înregistrată. Comanda afișează o singură dată tokenul, valabil 24 de ore. În bază se păstrează amprenta lui. La publicare folosește HTTPS.
+
+| Metodă și rută | Rezultat |
+|---|---|
+| GET /api/conturi | 200 cu lista conturilor membrului |
+| GET /api/tranzactii | 200 cu lista filtrată și paginată |
+| POST /api/tranzactii | 201, tranzacția nouă și antetul Location |
+| GET /api/tranzactii/{id} | 200 cu tranzacția accesibilă |
+| PATCH /api/tranzactii/{id} | 200 cu valorile actualizate |
+| DELETE /api/tranzactii/{id} | 204, corp gol |
+| GET /api/cursuri/EUR | 200 cu data publicației, moneda, nominalul și valoarea în MDL; 502 dacă sursa nu poate fi citită |
+
+Trimite tokenul în antetul `Authorization: Bearer …`. Pentru POST și PATCH folosește JSON. Un token invalid primește 401. O tranzacție absentă sau inaccesibilă primește 404.
+
+Importă [colecția Postman](postman/buget.postman_collection.json). Setează local variabilele `baseUrl`, `token`, `contId` (cont propriu în MDL) și `categorieId` (ID-ul categoriei Alimente). Rulează colecția pe rând. Testul salvează automat ID-ul cheltuielii create, modifică suma de la 80 la 85 MDL și șterge acea cheltuială. Păstrează tokenul doar ca valoare locală.
+
+Deschide `/curs-bnm`, introdu tokenul și apasă „Afișează cursul”. Pagina citește API-ul prin fetch. Serviciul cere prin HTTPS publicația BNM pentru ziua din Chișinău și actualizează rândul pentru data publicată și EUR. Pentru comparație verifică data, nominalul și valoarea din publicația oficială.

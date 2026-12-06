@@ -10,11 +10,29 @@ require dirname(__DIR__) . '/src/limitare.php';
 set_exception_handler(static function (Throwable $e): void {
     error_log('Eroare aplicație: ' . $e::class);
     http_response_code(500);
-    echo 'Serviciul este temporar indisponibil.';
+    echo str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/api/')
+        ? '{"eroare":"Serviciul este temporar indisponibil."}'
+        : 'Serviciul este temporar indisponibil.';
 });
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+$cale = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ($cale === '/curs-bnm.js') {
+    header('Content-Type: text/javascript; charset=utf-8');
+    readfile(__DIR__ . '/curs-bnm.js');
+    exit;
+}
+if (str_starts_with($cale, '/api/')) {
+    header('Cache-Control: no-store');
+    header('Content-Type: application/json; charset=utf-8');
+    require dirname(__DIR__) . '/vendor/autoload.php';
+    (new \Buget\Controller\ApiController())->executa(baza(), $cale, $_SERVER['REQUEST_METHOD']);
+}
+if ($cale === '/curs-bnm') {
+    require dirname(__DIR__) . '/views/curs-bnm.php';
+    exit;
+}
 session_start([
     'use_strict_mode' => 1, 'cookie_httponly' => 1, 'cookie_samesite' => 'Lax',
     'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
@@ -158,7 +176,7 @@ if ($erori) {
 <button><?= $page === 'login' ? 'Intră în cont' : 'Creează contul' ?></button></form>
 <a href="?p=inregistrare">Înregistrare</a> · <a href="?p=login">Autentificare</a>
 <?php else : ?>
-<nav><?php if (folosesteMaria($db)) :
+<nav><a href="/curs-bnm">Curs EUR</a> · <?php if (folosesteMaria($db)) :
     ?><a href="/gestiune/tranzactii">Gestiune</a> · <?php
      endif ?><a href="?p=buget">Cheltuieli</a> · <a href="?p=export">Export JSON</a> <?php if ($user['rol'] === 'administrator') :
     ?><a href="?p=admin">Administrare</a><?php

@@ -1,0 +1,218 @@
+{
+  "info": {
+    "name": "Buget familial · API E4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "contId",
+      "value": ""
+    },
+    {
+      "key": "categorieId",
+      "value": ""
+    },
+    {
+      "key": "tranzactieId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Acces fără token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/conturi",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Conturile mele",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/conturi",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Cont de test accesibil\", () => pm.expect(pm.response.json().map(c => String(c.id))).to.include(String(pm.variables.get(\"contId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cheltuială nouă",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tranzactii",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cont_id\": \"{{contId}}\",\n  \"categorie_id\": \"{{categorieId}}\",\n  \"tip\": \"cheltuiala\",\n  \"suma\": \"80.00\",\n  \"data\": \"2026-12-06\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const t = pm.response.json();",
+              "pm.test(\"80 MDL\", () => pm.expect(Number(t.suma)).to.equal(80));",
+              "pm.collectionVariables.set(\"tranzactieId\", String(t.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lista tranzacțiilor",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tranzactii?categorie=Alimente&sort=id&ordine=desc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Cheltuiala apare în listă\", () => pm.expect(pm.response.json().map(t => String(t.id))).to.include(pm.collectionVariables.get(\"tranzactieId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Corectez suma",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/tranzactii/{{tranzactieId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"suma\": \"85.00\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"85 MDL\", () => pm.expect(Number(pm.response.json().suma)).to.equal(85));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Șterg cheltuiala de test",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/tranzactii/{{tranzactieId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Corp gol\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verific ștergerea",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tranzactii/{{tranzactieId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cursul EUR publicat",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cursuri/EUR",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const c = pm.response.json();",
+              "pm.test(\"Curs EUR datat\", () => { pm.expect(c.moneda).to.equal(\"EUR\"); pm.expect(c.data).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); pm.expect(Number(c.nominal)).to.be.above(0); pm.expect(Number(c.curs_mdl)).to.be.above(0); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

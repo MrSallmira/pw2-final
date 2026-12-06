@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS tokenuri_api (
+    amprenta CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    utilizator BIGINT UNSIGNED NOT NULL,
+    expira BIGINT UNSIGNED NOT NULL,
+    FOREIGN KEY (utilizator) REFERENCES utilizatori(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

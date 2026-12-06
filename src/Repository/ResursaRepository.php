@@ -124,13 +124,16 @@ class ResursaRepository implements Repository
         return $valori;
     }
 
-    public function salveaza(?int $id, array $date): int
+    public function salveaza(?int $id, array $date, bool $partial = false): int
     {
         $this->autorizeaza();
         $this->db->beginTransaction();
         try {
             if ($id !== null) {
-                $this->citeste($id, true);
+                $existent = $this->citeste($id, true);
+                if ($partial) {
+                    $date += $existent;
+                }
             }
             $valori = $this->valori($date, $id !== null);
             $campuri = array_keys($valori);
