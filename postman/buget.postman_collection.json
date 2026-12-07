@@ -126,6 +126,64 @@
       ]
     },
     {
+      "name": "Alt membru nu poate modifica tranzacția",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/tranzactii/{{tranzactieId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"suma\": \"85.00\"\n}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenExtern}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Tranzacție inaccesibilă\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proprietarul regăsește suma inițială",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tranzactii/{{tranzactieId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Suma a rămas 80 MDL\", () => pm.expect(Number(pm.response.json().suma)).to.equal(80));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Corectez suma",
       "request": {
         "method": "PATCH",
