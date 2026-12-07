@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php" cacheDirectory="var/phpunit-cache" colors="true">
+  <testsuites><testsuite name="Buget familial"><directory>tests</directory></testsuite></testsuites>
+  <source><include><directory>src/Economie</directory></include></source>
+</phpunit>

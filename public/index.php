@@ -176,11 +176,16 @@ if ($erori) {
 <button><?= $page === 'login' ? 'Intră în cont' : 'Creează contul' ?></button></form>
 <a href="?p=inregistrare">Înregistrare</a> · <a href="?p=login">Autentificare</a>
 <?php else : ?>
-<nav><a href="/curs-bnm">Curs EUR</a> · <?php if (folosesteMaria($db)) :
-    ?><a href="/gestiune/tranzactii">Gestiune</a> · <?php
-     endif ?><a href="?p=buget">Cheltuieli</a> · <a href="?p=export">Export JSON</a> <?php if ($user['rol'] === 'administrator') :
-    ?><a href="?p=admin">Administrare</a><?php
-     endif ?></nav>
+<nav>
+<a href="/curs-bnm">Curs EUR</a> ·
+    <?php if (folosesteMaria($db)) : ?>
+<a href="/gestiune/tranzactii">Gestiune</a> ·
+    <?php endif; ?>
+<a href="?p=buget">Cheltuieli</a> · <a href="?p=export">Export JSON</a>
+    <?php if ($user['rol'] === 'administrator') : ?>
+ · <a href="?p=admin">Administrare</a>
+    <?php endif; ?>
+</nav>
 <form method="post" action="?p=logout"><?= csrf() ?><button>Ieșire</button></form>
     <?php if ($page === 'admin') :
         ?><h2>Administrare</h2>

@@ -1,0 +1,10 @@
+parameters:
+    level: 3
+    paths:
+        - src
+        - public
+        - bin
+    scanFiles:
+        - src/conturi.php
+        - src/transfer.php
+        - src/configurare.php

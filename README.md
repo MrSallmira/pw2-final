@@ -83,3 +83,17 @@ Trimite tokenul în antetul `Authorization: Bearer …`. Pentru POST și PATCH f
 Importă [colecția Postman](postman/buget.postman_collection.json). Setează local variabilele `baseUrl`, `token`, `contId` (cont propriu în MDL) și `categorieId` (ID-ul categoriei Alimente). Rulează colecția pe rând. Testul salvează automat ID-ul cheltuielii create, modifică suma de la 80 la 85 MDL și șterge acea cheltuială. Păstrează tokenul doar ca valoare locală.
 
 Deschide `/curs-bnm`, introdu tokenul și apasă „Afișează cursul”. Pagina citește API-ul prin fetch. Serviciul cere prin HTTPS publicația BNM pentru ziua din Chișinău și actualizează rândul pentru data publicată și EUR. Pentru comparație verifică data, nominalul și valoarea din publicația oficială.
+
+## Verificarea E5 dintr-o clonă curată
+
+În PowerShell, setează o parolă locală în variabila de mediu `BUGET_DB_PASSWORD` și pornește serviciile:
+
+```powershell
+$env:BUGET_DB_PASSWORD = Read-Host 'Parola bazei locale' -MaskInput
+docker compose up --build -d
+docker compose exec web composer verifica
+```
+
+Deschide http://localhost:8000. Pe un volum nou, MariaDB aplică automat migrările SQL în ordinea numelui. Un volum existent își păstrează datele. Pentru o probă separată folosește un nume de proiect Compose nou. Comanda de verificare rulează PHPUnit cu Xdebug pentru `src/Economie`, PHPStan la nivelul 3 și PHP_CodeSniffer pe codul aplicației și pe teste. Raportul Clover cu liniile executate se scrie în `var/acoperire.xml`.
+
+Rezultate la 7 decembrie 2026, cu PHP 8.4.27 și MariaDB 11.8.9 pornite local: PHPUnit 12.5.47 — 22 teste, 22 aserțiuni, toate trecute. Xdebug 3.4.5 — 31 din 31 de linii executabile în cele șase fișiere din `src/Economie`; în Clover, fiecare element `line` indică numărul liniei și de câte ori a fost executată. PHPStan nivel 3 — zero erori. PHP_CodeSniffer — zero erori și 26 de avertismente (lungimea liniilor și declarații în fișiere care execută și instrucțiuni). Din cauza avertismentelor, ultima comandă din `composer verifica` a întors codul 2. `composer audit --locked` nu a găsit avize de securitate. `docker compose config -q` a trecut; pornirea serviciilor Docker a rămas neverificată deoarece motorul Docker nu a fost accesibil în mediul de test. Pentru proba Postman cu doi membri configurează și `tokenExtern` conform [verificării E4](docs/verificare-e4.md).

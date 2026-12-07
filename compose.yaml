@@ -1,0 +1,29 @@
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: buget
+      MARIADB_USER: buget
+      MARIADB_PASSWORD: ${BUGET_DB_PASSWORD:?Setează BUGET_DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - date:/var/lib/mysql
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  web:
+    build: .
+    environment:
+      BUGET_DSN: mysql:host=db;dbname=buget;charset=utf8mb4
+      BUGET_USER: buget
+      BUGET_PASSWORD: ${BUGET_DB_PASSWORD:?Setează BUGET_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  date:
